@@ -179,12 +179,12 @@ a{color:var(--beige)}
         <hr>
         <div class="total"><span>לתשלום</span><strong id="sumPrice"></strong></div>
       </div>
-      <p class="lead" style="font-size:15px">סיור בחווה, היכרות עם הנבחרת ושיעור עם נתיב, שבו נתאים לך את הסוס והמאמן. המועד נסגר עבורך ברגע שמשלמים ב-Bit. עד אז הוא עדיין פתוח גם לאחרים.</p><p class="err" id="err8"></p>
+      <p class="lead" style="font-size:15px">סיור בחווה, היכרות עם הנבחרת ושיעור עם נתיב, שבו נתאים לך את הסוס והמאמן. אחרי ההעברה ב-Bit לוחצים על הכפתור למטה, ונתיב מקבל הודעה. המועד נסגר סופית ברגע שנתיב מאשר שהתשלום התקבל.</p><p class="err" id="err8"></p>
       <div id="bitBox" style="display:none;background:rgba(244,237,224,.08);border:1px solid var(--line);border-radius:16px;padding:16px;flex-direction:column;gap:10px">
         <span style="font-size:14px;color:var(--beige)">סכום להעברה ב-Bit לנתיב בן דב</span>
         <strong id="bitSum" style="font-size:30px;color:#fff"></strong>
         <a id="bitOpen" class="btn" target="_blank" rel="noopener" style="flex:none;min-height:50px;font-size:16px">לתשלום ב-Bit</a>
-        <span class="hint">ביט ייפתח ישר על העברה לנתיב. רושמים <b>250 ₪</b>, מאשרים, וחוזרים לכאן ללחוץ על הכפתור למטה. <br>מספר הטלפון של נתיב ב-Bit: <span id="bitNum" style="unicode-bidi:isolate;direction:ltr"></span></span>
+        <span class="hint">ביט ייפתח ישר על העברה לנתיב. רושמים <b>250 ₪</b>, מאשרים, וחוזרים לכאן ללחוץ על "שילמתי". <br>מספר הטלפון של נתיב ב-Bit: <span id="bitNum" style="unicode-bidi:isolate;direction:ltr"></span></span>
       </div>
     </div>
 
@@ -247,7 +247,7 @@ function save(stage) {
   if (DEMO) return Promise.resolve();
   var p = new URLSearchParams(), f = CONFIG.FIELDS, all = Object.assign({ id: leadId, stage: stage }, lead);
   Object.keys(f).forEach(function (k) { if (all[k] != null && all[k] !== '') p.append('entry.' + f[k], String(all[k])); });
-  return fetch(CONFIG.FORM_POST, { method: 'POST', mode: 'no-cors', body: p }).catch(function () {});
+  return fetch(CONFIG.FORM_POST, { method: 'POST', mode: 'no-cors', body: p, keepalive: true }).catch(function () {});
 }
 function parseCsv(txt) {
   var names = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'], days = {}, order = [], now = Date.now();
@@ -397,19 +397,14 @@ function book() {
   });
 }
 
+// "שילמתי": שומר בטבלה ופותח וואטסאפ לנתיב עם הודעה מוכנה. המועד נסגר רק כשנתיב מסמן "שילם?" בטבלה.
+function waText() {
+  return 'היי נתיב, כאן ' + $('name').value.trim() + ' (' + (lead.phone || '') + '). שריינתי שיעור ניסיון ל' + st.slot + ' והעברתי ' + CONFIG.PRICE + ' ₪ ב-Bit. אשמח לאישור 🙏';
+}
 function paid() {
   var pay = $('payBtn'); if (pay.dataset.busy) return; pay.dataset.busy = '1';
-  var label = pay.textContent; pay.textContent = 'סוגרים לך את המועד…';
-  var d = st.days[st.day], time = st.time;
-  loadSlots().then(function (r) {
-    var still = (r.days || []).filter(function (x) { return x.date === d.date && x.times.indexOf(time) > -1; }).length > 0;
-    if (!still) {
-      pay.dataset.busy = ''; pay.textContent = label;
-      $('err8').textContent = 'המועד הזה נסגר הרגע על ידי מישהו אחר. אם כבר העברת תשלום, שלחו לנו הודעה בוואטסאפ ונמצא מועד אחר.';
-      $('err8').classList.add('on'); return;
-    }
-    return save('שילם – לאמת ב-Bit').then(function () { go(9); });
-  }).catch(function () { pay.dataset.busy = ''; pay.textContent = label; });
+  save('שילם – לאמת ב-Bit');
+  setTimeout(function () { go(9); }, 300);
 }
 
 function init() {
@@ -420,7 +415,7 @@ function init() {
   var pay = $('payBtn');
   if (CONFIG.BIT_LINK) { pay.href = CONFIG.BIT_LINK; pay.textContent = 'לתשלום ' + CONFIG.PRICE + ' ₪ ב-Bit'; }
   else {
-    pay.removeAttribute('href'); pay.removeAttribute('target'); pay.textContent = 'שילמתי – סגירת המועד';
+    pay.textContent = 'שילמתי – שליחת אישור לנתיב';
     if (CONFIG.BIT_PHONE) {
       $('bitBox').style.display = 'flex';
       $('bitSum').textContent = CONFIG.PRICE + ' ₪';
@@ -432,10 +427,10 @@ function init() {
   }
   var setDone = function () {
     var name = $('name').value.trim();
-    $('doneLine').textContent = 'השיעור שלך נסגר ל' + st.slot + '. שלחו לנו בוואטסאפ צילום של אישור ההעברה ב-Bit, וניפגש בחווה.';
-    $('waConfirm').href = 'https://wa.me/' + CONFIG.WHATSAPP + '?text=' + encodeURIComponent('היי, כאן ' + name + '. שריינתי שיעור ניסיון ל' + st.slot + ' והעברתי ' + CONFIG.PRICE + ' ₪ ב-Bit. מצרף/ת צילום של אישור ההעברה.');
+    $('doneLine').textContent = 'קיבלנו! ברגע שנתיב יראה את ההעברה ב-Bit הוא יאשר, והשיעור ל' + st.slot + ' ייסגר סופית עבורך. אם הוואטסאפ לא נפתח, אפשר לשלוח את האישור מהכפתור למטה.';
+    $('waConfirm').href = 'https://wa.me/' + CONFIG.WHATSAPP + '?text=' + encodeURIComponent(waText());
   };
-  var origGo = go; go = function (n) { origGo(n); if (n === 8) $('sumSlot').textContent = st.slot; if (n === 9) setDone(); };
+  var origGo = go; go = function (n) { origGo(n); if (n === 8) { $('sumSlot').textContent = st.slot; var pb = $('payBtn'); if (!CONFIG.BIT_LINK) { pb.href = 'https://wa.me/' + CONFIG.WHATSAPP + '?text=' + encodeURIComponent(waText()); pb.dataset.busy = ''; } } if (n === 9) setDone(); };
   if (DEMO) { var b = document.createElement('div'); b.className = 'demo'; b.textContent = 'מצב הדגמה – לא נשמר'; document.body.appendChild(b); }
   refresh();
 }
