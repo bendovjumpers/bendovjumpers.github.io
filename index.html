@@ -181,10 +181,10 @@ a{color:var(--beige)}
       </div>
       <p class="lead" style="font-size:15px">סיור בחווה, היכרות עם הנבחרת ושיעור עם נתיב, שבו נתאים לך את הסוס והמאמן. המועד נסגר עבורך ברגע שמשלמים ב-Bit. עד אז הוא עדיין פתוח גם לאחרים.</p><p class="err" id="err8"></p>
       <div id="bitBox" style="display:none;background:rgba(244,237,224,.08);border:1px solid var(--line);border-radius:16px;padding:16px;flex-direction:column;gap:10px">
-        <span style="font-size:14px;color:var(--beige)">איך משלמים: מעבירים <b id="bitSum"></b> ב-Bit למספר</span>
-        <strong id="bitNum" style="font-size:24px;letter-spacing:.02em;direction:ltr;text-align:right;white-space:nowrap;color:#fff"></strong>
-        <a id="bitOpen" class="btn" target="_blank" rel="noopener" style="flex:none;min-height:50px;font-size:16px">פתיחת אפליקציית Bit</a>
-        <span class="hint">המספר מועתק אוטומטית. ב-Bit מדביקים אותו, רושמים 250 ₪ ומאשרים. אחרי ההעברה לוחצים על הכפתור למטה.</span>
+        <span style="font-size:14px;color:var(--beige)">סכום להעברה ב-Bit לנתיב בן דב</span>
+        <strong id="bitSum" style="font-size:30px;color:#fff"></strong>
+        <a id="bitOpen" class="btn" target="_blank" rel="noopener" style="flex:none;min-height:50px;font-size:16px">לתשלום ב-Bit</a>
+        <span class="hint">ביט ייפתח ישר על העברה לנתיב. רושמים <b>250 ₪</b>, מאשרים, וחוזרים לכאן ללחוץ על הכפתור למטה. <br>מספר הטלפון של נתיב ב-Bit: <span id="bitNum" style="unicode-bidi:isolate;direction:ltr"></span></span>
       </div>
     </div>
 
@@ -220,6 +220,7 @@ var CONFIG = {
   DEMO: false,                          // true = מצב הדגמה, לא שומר כלום
   PRICE: 250,
   BIT_LINK: '',                         // קישור תשלום של Bit / PayBox. אם אין, ממלאים את BIT_PHONE
+  BIT_ME: 'https://www.bitpay.co.il/app/me/06FA3A6B-E2D3-7722-1B9E-1C8E507ED73D0073', // הקישור הקבוע של נתיב ב-Bit
   BIT_PHONE: '055-6629407',             // מספר להעברה ב-Bit
   WHATSAPP: '972556629407',             // המספר שאליו הלקוח שולח אישור
   SITE: 'https://bendovjumpers.com/',
@@ -425,7 +426,7 @@ function init() {
       $('bitSum').textContent = CONFIG.PRICE + ' ₪';
       $('bitNum').textContent = CONFIG.BIT_PHONE;
       var ua = navigator.userAgent || '';
-      $('bitOpen').href = /android/i.test(ua) ? 'https://play.google.com/store/apps/details?id=com.bnhp.payments.paymentsapp' : 'https://apps.apple.com/il/app/bit/id1182007739';
+      $('bitOpen').href = CONFIG.BIT_ME || (/android/i.test(ua) ? 'https://play.google.com/store/apps/details?id=com.bnhp.payments.paymentsapp' : 'https://apps.apple.com/il/app/bit/id1182007739');
       $('bitOpen').addEventListener('click', function () { try { navigator.clipboard.writeText(CONFIG.BIT_PHONE.replace(/\D/g, '')); } catch (e) {} });
     }
   }
