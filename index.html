@@ -33,9 +33,30 @@ body{display:flex;justify-content:center;align-items:flex-start}
 .bar{height:4px;background:rgba(232,220,198,.2);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--beige);border-radius:4px;transition:width .35s ease}
 .body{position:relative;flex:1;padding:4px 24px 120px;display:flex;flex-direction:column;gap:18px}
-.screen{display:none;flex-direction:column;gap:18px;padding-top:14px;animation:in .3s ease}
-.screen.on{display:flex}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* --- אנימציות מעבר --- */
+.screen{display:none;flex-direction:column;gap:18px;padding-top:14px}
+.screen.on{display:flex;animation:scrIn .5s cubic-bezier(.2,.8,.2,1) both}
+.screen.on.back{animation-name:scrBack}
+@keyframes scrIn{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+@keyframes scrBack{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.screen.on>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.screen.on>*:nth-child(1){animation-delay:.06s}.screen.on>*:nth-child(2){animation-delay:.14s}.screen.on>*:nth-child(3){animation-delay:.22s}
+.screen.on>*:nth-child(4){animation-delay:.3s}.screen.on>*:nth-child(5){animation-delay:.38s}.screen.on>*:nth-child(n+6){animation-delay:.46s}
+.screen.on .opt,.screen.on .card,.screen.on .day,.screen.on .time{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.screen.on .opts>:nth-child(1),.screen.on .card:nth-child(1){animation-delay:.18s}.screen.on .opts>:nth-child(2),.screen.on .card:nth-child(2){animation-delay:.25s}
+.screen.on .opts>:nth-child(3),.screen.on .card:nth-child(3){animation-delay:.32s}.screen.on .opts>:nth-child(4),.screen.on .card:nth-child(4){animation-delay:.39s}
+.screen.on .opts>:nth-child(n+5){animation-delay:.46s}
+.screen.on .check{animation:pop .6s cubic-bezier(.2,.8,.2,1) .1s both}
+.screen.on .check path{stroke-dasharray:30;animation:draw .45s ease .5s both}
+.opt,.day,.time{transition:background .2s,color .2s,transform .15s,border-color .2s}
+.opt:active,.day:active,.time:active,.btn:active{transform:scale(.97)}
+.opt[aria-pressed=true]{transform:scale(1.015)}
+.btn{transition:transform .15s,opacity .2s}
+#flow{animation:rise .45s ease both}
+@media (prefers-reduced-motion:reduce){.screen.on,.screen.on *,#flow{animation:none!important}}
 h1{margin:0;font-size:38px;line-height:1.1;font-weight:800;color:#fff}
 h2{margin:0;font-size:28px;line-height:1.2;font-weight:800;color:#fff}
 .eyebrow{font-size:13px;font-weight:700;color:var(--beige);letter-spacing:.08em}
@@ -166,7 +187,7 @@ a{color:var(--beige)}
         <p class="hint">המועדים מתעדכנים מדי שבוע.</p>
       </div>
       <div id="slotsEmpty" style="display:none" class="hint">
-        <p class="lead" style="font-size:16px">כל המועדים של השבוע התמלאו. המועדים הבאים יעלו בקרוב, ונחזור אליך בוואטסאפ כדי לשבץ.</p>
+        <p class="lead" style="font-size:16px">כרגע כל המועדים מלאים, אבל אנחנו נמצא לך מקום 🙂 לחיצה על הכפתור שולחת לנתיב הודעה בוואטסאפ, והוא יחזור אליך עם מועד.</p>
       </div>
       <p class="err" id="err7"></p>
     </div>
@@ -206,6 +227,7 @@ a{color:var(--beige)}
   <footer class="foot" id="foot">
     <button class="back" id="backBtn" aria-label="חזרה" onclick="back()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="btn" id="nextBtn" onclick="next()">המשך</button>
+    <a class="btn" id="waSlotBtn" target="_blank" rel="noopener" style="display:none" onclick="askSlot()">תיאום מועד בוואטסאפ</a>
     <a class="btn" id="payBtn" target="_blank" rel="noopener" style="display:none" onclick="paid()">לתשלום</a>
   </footer>
 </section>
@@ -240,7 +262,7 @@ var $ = function (id) { return document.getElementById(id); };
 
 /* ---- שרת ---- */
 // שולח את כל מה שידוע על הליד לטופס הגוגל (שורה חדשה בטבלה; הטבלה מציגה את המצב העדכני של כל ליד)
-var STAGE_ORDER = ['השאיר פרטים', 'מתחת לגיל 7', 'ענה על הסקר', 'בחר מועד – לא שילם', 'שילם – לאמת ב-Bit'], topStage = -1;
+var STAGE_ORDER = ['השאיר פרטים', 'מתחת לגיל 7', 'ענה על הסקר', 'אין מועד – ביקש בוואטסאפ', 'בחר מועד – לא שילם', 'שילם – לאמת ב-Bit'], topStage = -1;
 function save(stage) {
   var r = STAGE_ORDER.indexOf(stage);
   if (r < topStage) stage = STAGE_ORDER[topStage]; else topStage = r; // הסטטוס לא חוזר אחורה
@@ -321,7 +343,10 @@ function refresh() {
   $('barWrap').style.display = s >= 9 ? 'none' : 'block';
   $('bar').style.width = Math.round(Math.min(s, 8) / 8 * 100) + '%';
   $('foot').style.display = s >= 9 ? 'none' : 'flex';
-  $('nextBtn').style.display = s === 8 ? 'none' : 'flex';
+  var noSlot = s === 7 && st.noSlots;
+  $('nextBtn').style.display = (s === 8 || noSlot) ? 'none' : 'flex';
+  $('waSlotBtn').style.display = noSlot ? 'flex' : 'none';
+  if (noSlot) $('waSlotBtn').href = 'https://wa.me/' + CONFIG.WHATSAPP + '?text=' + encodeURIComponent('היי נתיב, כאן ' + ($('name').value.trim() || '') + (lead.phone ? ' (' + lead.phone + ')' : '') + '. מילאתי את השאלון ואשמח לתאם מועד לשיעור ניסיון 🐎');
   $('payBtn').style.display = s === 8 ? 'flex' : 'none';
   $('nextBtn').textContent = CTA[s] || 'המשך';
   var ok = true;
@@ -333,7 +358,11 @@ function refresh() {
   $('fitLine').textContent = FIT[st.level == null ? 0 : st.level];
 }
 
-function go(n) { st.step = n; refresh(); window.scrollTo(0, 0); if (n === 7) openSlots(); }
+function askSlot() { save('אין מועד – ביקש בוואטסאפ'); }
+function go(n) {
+  var back = n < st.step;
+  document.querySelectorAll('.screen').forEach(function (el) { el.classList.toggle('back', back && Number(el.dataset.s) === n); });
+  st.step = n; refresh(); window.scrollTo(0, 0); if (n === 7) openSlots(); }
 function back() { if (st.step > 1) go(st.step - 1); else go(0); }
 
 function next() {
@@ -368,7 +397,8 @@ function openSlots() {
   loadSlots().then(function (r) {
     st.days = (r && r.days) || []; st.day = 0; st.time = null;
     $('slotsLoading').style.display = 'none';
-    if (!st.days.length) { $('slotsEmpty').style.display = 'block'; $('nextBtn').style.display = 'none'; return; }
+    if (!st.days.length) { st.noSlots = true; $('slotsEmpty').style.display = 'block'; refresh(); return; }
+    st.noSlots = false;
     $('slotsBox').style.display = 'flex'; renderSlots(); refresh();
   }).catch(function () {
     $('slotsLoading').style.display = 'none';
