@@ -269,6 +269,7 @@ function save(stage) {
   if (DEMO) return Promise.resolve();
   var p = new URLSearchParams(), f = CONFIG.FIELDS, all = Object.assign({ id: leadId, stage: stage }, lead);
   Object.keys(f).forEach(function (k) { if (all[k] != null && all[k] !== '') p.append('entry.' + f[k], String(all[k])); });
+  var sig = p.toString(); if (sig === save.last) return Promise.resolve(); save.last = sig; // לא שולחים שוב שורה זהה
   return fetch(CONFIG.FORM_POST, { method: 'POST', mode: 'no-cors', body: p, keepalive: true }).catch(function () {});
 }
 function parseCsv(txt) {
@@ -370,9 +371,10 @@ function next() {
   document.querySelectorAll('.err').forEach(function (e) { e.classList.remove('on'); });
   if (s === 1) {
     var name = $('name').value.trim(), phone = $('phone').value.trim();
-    if (name.length < 2 || phone.replace(/\D/g, '').length < 9) { $('err1').classList.add('on'); return; }
+    var dg0 = phone.replace(/\D/g, '').replace(/^972/, '0').replace(/^([1-9])/, '0$1');
+    if (name.length < 2 || !/^0(5\d{8}|[2-9]\d{7})$/.test(dg0)) { $('err1').textContent = name.length < 2 ? 'צריך שם מלא.' : 'מספר הטלפון לא נראה תקין – בדקו שהוא מתחיל ב-05 ויש בו 10 ספרות.'; $('err1').classList.add('on'); return; }
     var src = new URLSearchParams(location.search); src = src.get('src') || src.get('utm_source') || '';
-    var dg = phone.replace(/\D/g, '').replace(/^972/, '0');
+    var dg = dg0;
     lead.name = name; lead.phone = dg.length === 10 ? dg.slice(0, 3) + '-' + dg.slice(3) : phone; lead.source = src;
     save('השאיר פרטים');
     return go(2);
